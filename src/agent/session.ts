@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { useReducer } from "react";
+import { nextGraphemeIndex, previousGraphemeIndex } from "../graphemes.js";
 import type { Message, PromptController, PromptEvent } from "./types.js";
 
 type AgentSessionOptions = {
@@ -63,14 +64,14 @@ function agentReducer(state: AgentState, action: AgentAction): AgentState {
   if (action.type === "move-cursor-left") {
     return {
       ...state,
-      cursorIndex: Math.max(0, state.cursorIndex - 1),
+      cursorIndex: previousGraphemeIndex(state.draft, state.cursorIndex),
     };
   }
 
   if (action.type === "move-cursor-right") {
     return {
       ...state,
-      cursorIndex: Math.min(state.draft.length, state.cursorIndex + 1),
+      cursorIndex: nextGraphemeIndex(state.draft, state.cursorIndex),
     };
   }
 
@@ -133,12 +134,13 @@ function agentReducer(state: AgentState, action: AgentAction): AgentState {
       return state;
     }
 
+    const previousIndex = previousGraphemeIndex(state.draft, state.cursorIndex);
     const draft =
-      state.draft.slice(0, state.cursorIndex - 1) + state.draft.slice(state.cursorIndex);
+      state.draft.slice(0, previousIndex) + state.draft.slice(state.cursorIndex);
 
     return {
       ...state,
-      cursorIndex: state.cursorIndex - 1,
+      cursorIndex: previousIndex,
       draft,
       pendingDraft: null,
       promptHistoryIndex: null,
@@ -150,8 +152,9 @@ function agentReducer(state: AgentState, action: AgentAction): AgentState {
       return state;
     }
 
+    const nextIndex = nextGraphemeIndex(state.draft, state.cursorIndex);
     const draft =
-      state.draft.slice(0, state.cursorIndex) + state.draft.slice(state.cursorIndex + 1);
+      state.draft.slice(0, state.cursorIndex) + state.draft.slice(nextIndex);
 
     return {
       ...state,

@@ -1,4 +1,5 @@
 import { Box, Text } from "ink";
+import { splitAtGrapheme } from "../graphemes.js";
 
 type PromptInputProps = {
   cursorIndex: number;
@@ -6,9 +7,7 @@ type PromptInputProps = {
 };
 
 export function PromptInput({ cursorIndex, draft }: PromptInputProps) {
-  const beforeCursor = draft.slice(0, cursorIndex);
-  const cursorCharacter = draft[cursorIndex] ?? " ";
-  const afterCursor = draft.slice(cursorIndex + 1);
+  const { afterCursor, beforeCursor, cursorGrapheme } = splitAtGrapheme(draft, cursorIndex);
 
   return (
     <Box flexDirection="column" flexShrink={0} width="100%">
@@ -19,7 +18,7 @@ export function PromptInput({ cursorIndex, draft }: PromptInputProps) {
         <Box flexGrow={1}>
           <Text wrap="wrap">
             {beforeCursor}
-            <Text inverse>{cursorCharacter}</Text>
+            <Text inverse>{cursorGrapheme}</Text>
             {afterCursor}
           </Text>
         </Box>
