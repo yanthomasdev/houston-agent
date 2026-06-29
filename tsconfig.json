@@ -13,8 +13,6 @@
     "rewriteRelativeImportExtensions": true,
     "isolatedModules": true,
     "types": ["node"],
-    "declaration": true,
-    "declarationMap": true,
     "sourceMap": true,
     "skipLibCheck": true
   },
