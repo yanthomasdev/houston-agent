@@ -10,10 +10,7 @@ const graphemeSegmenter = new Intl.Segmenter(undefined, {
 });
 
 /** Returns the previous grapheme boundary as a JavaScript string index. */
-export function previousGraphemeIndex(
-  text: string,
-  cursorIndex: number,
-): number {
+export function previousGraphemeIndex(text: string, cursorIndex: number): number {
   const index = Math.min(Math.max(cursorIndex, 0), text.length);
   let previousIndex = 0;
 
@@ -44,10 +41,7 @@ export function nextGraphemeIndex(text: string, cursorIndex: number): number {
 }
 
 /** Splits text around the grapheme at the cursor for prompt cursor rendering. */
-export function splitAtGrapheme(
-  text: string,
-  cursorIndex: number,
-): GraphemeSplit {
+export function splitAtGrapheme(text: string, cursorIndex: number): GraphemeSplit {
   const index = Math.min(Math.max(cursorIndex, 0), text.length);
 
   for (const segment of graphemeSegmenter.segment(text)) {

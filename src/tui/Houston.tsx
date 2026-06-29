@@ -1,6 +1,6 @@
 import { Box, Text, useWindowSize } from "ink";
 import type { ReactNode } from "react";
-import { type HoustonFacePreset, useHoustonSpeech } from "./speech.js";
+import { type HoustonFacePreset, useHoustonSpeech } from "./speech.ts";
 
 type HoustonVariant = "header" | "startup";
 

@@ -1,7 +1,7 @@
 import type { DOMElement } from "ink";
 import { useBoxMetrics, useInput } from "ink";
 import { useEffect, useRef, useState } from "react";
-import { useMouseWheel } from "./mouse.js";
+import { useMouseWheel } from "./mouse.ts";
 
 const MOUSE_WHEEL_SCROLL_LINES = 3;
 

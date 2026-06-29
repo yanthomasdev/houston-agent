@@ -9,6 +9,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsc --watch",
+    "test": "node --test test/**/*.test.ts",
     "start": "node dist/cli.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint .",

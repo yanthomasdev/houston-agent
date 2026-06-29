@@ -1,5 +1,5 @@
 import { Box, Text } from "ink";
-import { splitAtGrapheme } from "../graphemes.js";
+import { splitAtGrapheme } from "../graphemes.ts";
 
 type PromptInputProps = {
   cursorIndex: number;

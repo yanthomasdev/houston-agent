@@ -51,7 +51,7 @@ export function useMouseWheel({ enabled, onScroll }: MouseWheelOptions): void {
   }, [enabled, stdin, stdout]);
 }
 
-function getMouseWheelDelta(input: string): number {
+export function getMouseWheelDelta(input: string): number {
   let delta = 0;
 
   for (const match of input.matchAll(sgrMousePattern)) {

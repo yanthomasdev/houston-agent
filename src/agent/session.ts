@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { useReducer } from "react";
-import { nextGraphemeIndex, previousGraphemeIndex } from "../graphemes.js";
-import type { Message, PromptController, PromptEvent } from "./types.js";
+import { nextGraphemeIndex, previousGraphemeIndex } from "../graphemes.ts";
+import type { Message, PromptController, PromptEvent } from "./types.ts";
 
 type AgentSessionOptions = {
   onExit: () => void;
@@ -13,7 +13,7 @@ type AgentSession = {
   prompt: PromptController;
 };
 
-type AgentState = {
+export type AgentState = {
   cursorIndex: number;
   draft: string;
   messages: Message[];
@@ -26,9 +26,9 @@ type AgentState = {
   promptHistoryIndex: number | null;
 };
 
-type AgentAction = Exclude<PromptEvent, { type: "exit" }>;
+export type AgentAction = Exclude<PromptEvent, { type: "exit" }>;
 
-const initialState: AgentState = {
+export const initialState: AgentState = {
   cursorIndex: 0,
   draft: "",
   messages: [],
@@ -60,7 +60,7 @@ export function useAgentSession({ onExit }: AgentSessionOptions): AgentSession {
   };
 }
 
-function agentReducer(state: AgentState, action: AgentAction): AgentState {
+export function agentReducer(state: AgentState, action: AgentAction): AgentState {
   if (action.type === "move-cursor-left") {
     return {
       ...state,
@@ -135,8 +135,7 @@ function agentReducer(state: AgentState, action: AgentAction): AgentState {
     }
 
     const previousIndex = previousGraphemeIndex(state.draft, state.cursorIndex);
-    const draft =
-      state.draft.slice(0, previousIndex) + state.draft.slice(state.cursorIndex);
+    const draft = state.draft.slice(0, previousIndex) + state.draft.slice(state.cursorIndex);
 
     return {
       ...state,
@@ -153,8 +152,7 @@ function agentReducer(state: AgentState, action: AgentAction): AgentState {
     }
 
     const nextIndex = nextGraphemeIndex(state.draft, state.cursorIndex);
-    const draft =
-      state.draft.slice(0, state.cursorIndex) + state.draft.slice(nextIndex);
+    const draft = state.draft.slice(0, state.cursorIndex) + state.draft.slice(nextIndex);
 
     return {
       ...state,

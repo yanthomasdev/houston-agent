@@ -1,11 +1,11 @@
 import { Box, useApp, useWindowSize } from "ink";
 import { useState } from "react";
-import { useAgentSession } from "./agent/session.js";
-import { usePromptControls } from "./input/controls.js";
-import { randomItem } from "./random.js";
-import { Houston } from "./tui/Houston.js";
-import { PromptInput } from "./tui/PromptInput.js";
-import { Transcript } from "./tui/Transcript.js";
+import { useAgentSession } from "./agent/session.ts";
+import { usePromptControls } from "./input/controls.ts";
+import { randomItem } from "./random.ts";
+import { Houston } from "./tui/Houston.tsx";
+import { PromptInput } from "./tui/PromptInput.tsx";
+import { Transcript } from "./tui/Transcript.tsx";
 
 const STARTUP_MESSAGES = [
   "What are we building now?",

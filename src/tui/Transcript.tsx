@@ -1,6 +1,6 @@
 import { Box, Text } from "ink";
-import type { Message } from "../agent/types.js";
-import { useTranscriptScroll } from "../input/scroll.js";
+import type { Message } from "../agent/types.ts";
+import { useTranscriptScroll } from "../input/scroll.ts";
 
 type TranscriptProps = {
   messages: Message[];

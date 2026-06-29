@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { randomBetween, randomItem } from "../random.js";
+import { randomBetween, randomItem } from "../random.ts";
 
 export type HoustonFacePreset = {
   eye: string;
