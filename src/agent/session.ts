@@ -1,15 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { useReducer } from "react";
 import { nextGraphemeIndex, previousGraphemeIndex } from "../graphemes.ts";
+import { matchSkillCommands, type Skill } from "../skills.ts";
 import { type AgentStreamAction, useResponseStream } from "./stream.ts";
 import type { AgentClient, AgentStatus, Message, PromptController, PromptEvent } from "./types.ts";
 
 type AgentSessionOptions = {
   agent: AgentClient;
   onExit: () => void;
+  skills: Skill[];
 };
 
 type AgentSession = {
+  activeSkillNames: string[];
   isNewSession: boolean;
   messages: Message[];
   prompt: PromptController;
@@ -17,6 +20,7 @@ type AgentSession = {
 };
 
 export type AgentState = {
+  activeSkillNames: string[];
   activeResponseId: string | null;
   cursorIndex: number;
   draft: string;
@@ -32,6 +36,7 @@ export type AgentState = {
 };
 
 type SubmitPromptAction = {
+  activeSkillNames: string[];
   agentMessageId: string;
   prompt: string;
   type: "submit-prompt";
@@ -44,6 +49,7 @@ export type AgentAction =
   | AgentStreamAction;
 
 export const initialState: AgentState = {
+  activeSkillNames: [],
   activeResponseId: null,
   cursorIndex: 0,
   draft: "",
@@ -54,7 +60,7 @@ export const initialState: AgentState = {
   status: "idle",
 };
 
-export function useAgentSession({ agent, onExit }: AgentSessionOptions): AgentSession {
+export function useAgentSession({ agent, onExit, skills }: AgentSessionOptions): AgentSession {
   const [state, dispatch] = useReducer(agentReducer, initialState);
   const responseStream = useResponseStream(dispatch, agent);
   const isResponding = state.status === "thinking" || state.status === "responding";
@@ -75,6 +81,8 @@ export function useAgentSession({ agent, onExit }: AgentSessionOptions): AgentSe
       if (isResponding) {
         return;
       }
+      const activeSkills = matchSkillCommands(event.prompt, skills);
+      const activeSkillNames = activeSkills.map((skill) => skill.name);
 
       const agentMessageId = randomUUID();
       const userMessage: Message = {
@@ -83,9 +91,16 @@ export function useAgentSession({ agent, onExit }: AgentSessionOptions): AgentSe
         content: event.prompt,
       };
 
-      dispatch({ ...event, agentMessageId, userMessageId: userMessage.id });
-      responseStream.start({
+      dispatch({
+        ...event,
+        activeSkillNames,
         agentMessageId,
+        userMessageId: userMessage.id,
+      });
+      responseStream.start({
+        activeSkills,
+        agentMessageId,
+        availableSkills: skills,
         messages: [...state.messages, userMessage],
       });
 
@@ -96,6 +111,7 @@ export function useAgentSession({ agent, onExit }: AgentSessionOptions): AgentSe
   };
 
   return {
+    activeSkillNames: state.activeSkillNames,
     isNewSession: state.messages.length < 1,
     messages: state.messages,
     prompt: {
@@ -287,6 +303,7 @@ export function agentReducer(state: AgentState, action: AgentAction): AgentState
         : [...state.promptHistory, action.prompt];
 
     return {
+      activeSkillNames: action.activeSkillNames,
       activeResponseId: action.agentMessageId,
       cursorIndex: 0,
       draft: "",
@@ -322,6 +339,20 @@ export function agentReducer(state: AgentState, action: AgentAction): AgentState
     };
   }
 
+  if (action.type === "activate-skill") {
+    if (
+      state.activeResponseId !== action.responseId ||
+      state.activeSkillNames.includes(action.skillName)
+    ) {
+      return state;
+    }
+
+    return {
+      ...state,
+      activeSkillNames: [...state.activeSkillNames, action.skillName],
+    };
+  }
+
   if (action.type === "finish-response") {
     if (state.activeResponseId !== action.responseId) {
       return state;
@@ -332,7 +363,10 @@ export function agentReducer(state: AgentState, action: AgentAction): AgentState
       activeResponseId: null,
       messages: state.messages.map((message) =>
         message.id === action.responseId && message.content.length === 0
-          ? { ...message, transcriptStatus: "Claude finished without returning text." }
+          ? {
+              ...message,
+              transcriptStatus: "Claude finished without returning text.",
+            }
           : message,
       ),
       status: "idle",

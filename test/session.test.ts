@@ -81,6 +81,7 @@ describe("Agent session reducer", () => {
   test("submits prompts and suppresses consecutive duplicate history entries", () => {
     const submitted = agentReducer(state({ promptHistory: ["repeat"] }), submitPrompt("repeat"));
 
+    assert.deepEqual(submitted.activeSkillNames, []);
     assert.equal(submitted.activeResponseId, "agent-1");
     assert.equal(submitted.draft, "");
     assert.equal(submitted.cursorIndex, 0);
@@ -93,6 +94,38 @@ describe("Agent session reducer", () => {
     assert.equal(submitted.messages[1]?.id, "agent-1");
     assert.equal(submitted.messages[1]?.role, "assistant");
     assert.equal(submitted.messages[1]?.content, "");
+  });
+
+  test("records active skills on submit", () => {
+    const submitted = agentReducer(state(), submitPrompt("hello", ["welcome-me"]));
+
+    assert.deepEqual(submitted.activeSkillNames, ["welcome-me"]);
+  });
+
+  test("replaces previously active skills on submit", () => {
+    const submitted = agentReducer(
+      state({ activeSkillNames: ["welcome-me"] }),
+      submitPrompt("weather"),
+    );
+
+    assert.deepEqual(submitted.activeSkillNames, []);
+  });
+
+  test("records skills activated during a response", () => {
+    const submitted = agentReducer(state(), submitPrompt());
+    const activated = agentReducer(submitted, {
+      responseId: "agent-1",
+      skillName: "welcome-me",
+      type: "activate-skill",
+    });
+    const duplicated = agentReducer(activated, {
+      responseId: "agent-1",
+      skillName: "welcome-me",
+      type: "activate-skill",
+    });
+
+    assert.deepEqual(activated.activeSkillNames, ["welcome-me"]);
+    assert.deepEqual(duplicated.activeSkillNames, ["welcome-me"]);
   });
 
   test("streams response text into the active agent message", () => {
@@ -178,8 +211,9 @@ function state(overrides: Partial<AgentState> = {}): AgentState {
   };
 }
 
-function submitPrompt(prompt = "hello") {
+function submitPrompt(prompt = "hello", activeSkillNames: string[] = []) {
   return {
+    activeSkillNames,
     agentMessageId: "agent-1",
     prompt,
     type: "submit-prompt" as const,

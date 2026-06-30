@@ -1,3 +1,5 @@
+import type { Skill } from "../skills.ts";
+
 export type Message = {
   id: string;
   role: "assistant" | "user";
@@ -6,7 +8,10 @@ export type Message = {
 };
 
 type StreamResponseOptions = {
+  activeSkills: Skill[];
+  availableSkills: Skill[];
   messages: Message[];
+  onSkillActivated: (skillName: string) => void;
   onText: (text: string) => void;
 };
 

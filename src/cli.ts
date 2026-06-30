@@ -3,6 +3,7 @@ import { render } from "ink";
 import { createElement } from "react";
 import { createClaudeAgent } from "./agent/claude.ts";
 import { App } from "./app.tsx";
+import { discoverProjectSkills } from "./skills.ts";
 
 try {
   process.loadEnvFile();
@@ -25,7 +26,9 @@ if (process.stdin.isTTY !== true || process.stdout.isTTY !== true) {
   );
   process.exitCode = 1;
 } else {
-  render(createElement(App, { agent: createClaudeAgent({ apiKey }) }), {
+  const skills = await discoverProjectSkills({ cwd: process.cwd() });
+
+  render(createElement(App, { agent: createClaudeAgent({ apiKey }), skills }), {
     alternateScreen: true,
   });
 }

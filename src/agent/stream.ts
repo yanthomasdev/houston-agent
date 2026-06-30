@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef } from "react";
+import type { Skill } from "../skills.ts";
 import type { AgentClient, AgentResponseStream, Message } from "./types.ts";
 
 type ActiveStream = {
@@ -8,7 +9,9 @@ type ActiveStream = {
 };
 
 type StartResponseStreamOptions = {
+  activeSkills: Skill[];
   agentMessageId: string;
+  availableSkills: Skill[];
   messages: Message[];
 };
 
@@ -19,6 +22,7 @@ type ResponseStreamController = {
 };
 
 export type AgentStreamAction =
+  | { responseId: string; skillName: string; type: "activate-skill" }
   | { responseId: string; text: string; type: "append-response-text" }
   | { responseId: string; type: "finish-response" }
   | { message: string; responseId: string; type: "fail-response" }
@@ -45,11 +49,13 @@ export function useResponseStream(
     cancel: () => {
       cancelActiveStream(activeStreamRef, dispatch);
     },
-    start: ({ agentMessageId, messages }) => {
+    start: ({ activeSkills, agentMessageId, availableSkills, messages }) => {
       startResponseStream({
         activeStreamRef,
+        activeSkills,
         agent,
         agentMessageId,
+        availableSkills,
         dispatch,
         messages,
       });
@@ -59,8 +65,10 @@ export function useResponseStream(
 
 function startResponseStream({
   activeStreamRef,
+  activeSkills,
   agent,
   agentMessageId,
+  availableSkills,
   dispatch,
   messages,
 }: StartResponseStreamOptions & {
@@ -70,7 +78,16 @@ function startResponseStream({
 }): void {
   try {
     const stream = agent.streamResponse({
+      activeSkills,
+      availableSkills,
       messages,
+      onSkillActivated: (skillName) => {
+        dispatch({
+          responseId: agentMessageId,
+          skillName,
+          type: "activate-skill",
+        });
+      },
       onText: (text) => {
         dispatch({
           responseId: agentMessageId,

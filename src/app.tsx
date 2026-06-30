@@ -5,8 +5,10 @@ import type { AgentClient, AgentStatus } from "./agent/types.ts";
 import { usePromptControls } from "./input/controls.ts";
 import { useInterruptControls } from "./input/interrupt.ts";
 import { randomItem } from "./random.ts";
+import type { Skill } from "./skills.ts";
 import { Houston } from "./tui/Houston.tsx";
 import { PromptInput } from "./tui/PromptInput.tsx";
+import { Skills } from "./tui/Skills.tsx";
 import { Transcript } from "./tui/Transcript.tsx";
 
 const STARTUP_MESSAGES = [
@@ -26,13 +28,18 @@ const STATUS_MESSAGES = {
 
 type AppProps = {
   agent: AgentClient;
+  skills: Skill[];
 };
 
-export function App({ agent }: AppProps) {
+export function App({ agent, skills }: AppProps) {
   const { exit } = useApp();
   const { rows } = useWindowSize();
 
-  const { isNewSession, messages, prompt, status } = useAgentSession({ agent, onExit: exit });
+  const { activeSkillNames, isNewSession, messages, prompt, status } = useAgentSession({
+    agent,
+    onExit: exit,
+    skills,
+  });
   const { cursorIndex, draft, isResponding, send } = prompt;
 
   const [startupMessage] = useState(() => randomItem(STARTUP_MESSAGES));
@@ -65,6 +72,7 @@ export function App({ agent }: AppProps) {
         </Box>
       ) : (
         <>
+          <Skills skillNames={activeSkillNames} />
           <Houston message={houstonMessage} variant="header" />
           <Transcript messages={messages} />
           {promptInput}
