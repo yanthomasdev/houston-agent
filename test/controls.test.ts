@@ -6,6 +6,10 @@ describe("Prompt controls", () => {
   test("maps exit shortcuts", () => {
     assert.deepEqual(event("c", { ctrl: true }), { type: "exit" });
     assert.deepEqual(event("", { return: true }, "/exit"), { type: "exit" });
+    assert.deepEqual(
+      getPromptEvent({ draft: "/exit", input: "", isResponding: true, key: { return: true } }),
+      { type: "exit" },
+    );
   });
 
   test("ignores mouse input", () => {
@@ -44,6 +48,22 @@ describe("Prompt controls", () => {
       prompt: "hello",
       type: "submit-prompt",
     });
+    assert.equal(
+      getPromptEvent({ draft: "next", input: "", isResponding: true, key: { return: true } }),
+      null,
+    );
+  });
+
+  test("ignores Escape while responding", () => {
+    assert.equal(
+      getPromptEvent({
+        draft: "",
+        input: "",
+        isResponding: true,
+        key: { escape: true },
+      }),
+      null,
+    );
   });
 
   test("maps deletion", () => {

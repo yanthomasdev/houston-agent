@@ -19,12 +19,18 @@ type PromptKey = {
 type PromptInputEvent = {
   draft: string;
   input: string;
+  isResponding?: boolean;
   key: PromptKey;
 };
 
-export function usePromptControls({ draft, send }: PromptController): void {
+export function usePromptControls({ draft, isResponding, send }: PromptController): void {
   useInput((input, key) => {
-    const event = getPromptEvent({ draft, input, key });
+    const event = getPromptEvent({
+      draft,
+      input,
+      isResponding,
+      key,
+    });
 
     if (event !== null) {
       send(event);
@@ -32,7 +38,12 @@ export function usePromptControls({ draft, send }: PromptController): void {
   });
 }
 
-export function getPromptEvent({ draft, input, key }: PromptInputEvent): PromptEvent | null {
+export function getPromptEvent({
+  draft,
+  input,
+  isResponding = false,
+  key,
+}: PromptInputEvent): PromptEvent | null {
   // Ctrl+C: exits the app.
   if (key.ctrl && input.toLowerCase() === "c") {
     return { type: "exit" };
@@ -93,6 +104,10 @@ export function getPromptEvent({ draft, input, key }: PromptInputEvent): PromptE
 
     if (prompt === "/exit") {
       return { type: "exit" };
+    }
+
+    if (isResponding) {
+      return null;
     }
 
     return { type: "submit-prompt", prompt };

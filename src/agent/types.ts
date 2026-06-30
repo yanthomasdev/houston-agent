@@ -1,11 +1,29 @@
 export type Message = {
   id: string;
-  role: "agent" | "user";
+  role: "assistant" | "user";
   content: string;
+  transcriptStatus?: string;
 };
+
+type StreamResponseOptions = {
+  messages: Message[];
+  onText: (text: string) => void;
+};
+
+export type AgentClient = {
+  streamResponse: (options: StreamResponseOptions) => AgentResponseStream;
+};
+
+export type AgentResponseStream = {
+  abort: () => void;
+  done: Promise<void>;
+};
+
+export type AgentStatus = "cancelled" | "error" | "idle" | "responding" | "thinking";
 
 export type PromptEvent =
   | { type: "append-draft"; text: string }
+  | { type: "cancel-response" }
   | { type: "delete-draft-character" }
   | { type: "delete-draft-next-character" }
   | { type: "delete-draft-word" }
@@ -23,5 +41,6 @@ export type PromptEvent =
 export type PromptController = {
   cursorIndex: number;
   draft: string;
+  isResponding: boolean;
   send: (event: PromptEvent) => void;
 };

@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { useReducer } from "react";
 import { nextGraphemeIndex, previousGraphemeIndex } from "../graphemes.ts";
-import type { Message, PromptController, PromptEvent } from "./types.ts";
+import { type AgentStreamAction, useResponseStream } from "./stream.ts";
+import type { AgentClient, AgentStatus, Message, PromptController, PromptEvent } from "./types.ts";
 
 type AgentSessionOptions = {
+  agent: AgentClient;
   onExit: () => void;
 };
 
@@ -11,9 +13,11 @@ type AgentSession = {
   isNewSession: boolean;
   messages: Message[];
   prompt: PromptController;
+  status: AgentStatus;
 };
 
 export type AgentState = {
+  activeResponseId: string | null;
   cursorIndex: number;
   draft: string;
   messages: Message[];
@@ -24,25 +28,67 @@ export type AgentState = {
   } | null;
   promptHistory: string[];
   promptHistoryIndex: number | null;
+  status: AgentStatus;
 };
 
-export type AgentAction = Exclude<PromptEvent, { type: "exit" }>;
+type SubmitPromptAction = {
+  agentMessageId: string;
+  prompt: string;
+  type: "submit-prompt";
+  userMessageId: string;
+};
+
+export type AgentAction =
+  | Exclude<PromptEvent, { type: "cancel-response" } | { type: "exit" } | { type: "submit-prompt" }>
+  | SubmitPromptAction
+  | AgentStreamAction;
 
 export const initialState: AgentState = {
+  activeResponseId: null,
   cursorIndex: 0,
   draft: "",
   messages: [],
   pendingDraft: null,
   promptHistory: [],
   promptHistoryIndex: null,
+  status: "idle",
 };
 
-export function useAgentSession({ onExit }: AgentSessionOptions): AgentSession {
+export function useAgentSession({ agent, onExit }: AgentSessionOptions): AgentSession {
   const [state, dispatch] = useReducer(agentReducer, initialState);
+  const responseStream = useResponseStream(dispatch, agent);
+  const isResponding = state.status === "thinking" || state.status === "responding";
 
   const send = (event: PromptEvent): void => {
     if (event.type === "exit") {
+      responseStream.abort();
       onExit();
+      return;
+    }
+
+    if (event.type === "cancel-response") {
+      responseStream.cancel();
+      return;
+    }
+
+    if (event.type === "submit-prompt") {
+      if (isResponding) {
+        return;
+      }
+
+      const agentMessageId = randomUUID();
+      const userMessage: Message = {
+        id: randomUUID(),
+        role: "user",
+        content: event.prompt,
+      };
+
+      dispatch({ ...event, agentMessageId, userMessageId: userMessage.id });
+      responseStream.start({
+        agentMessageId,
+        messages: [...state.messages, userMessage],
+      });
+
       return;
     }
 
@@ -55,8 +101,10 @@ export function useAgentSession({ onExit }: AgentSessionOptions): AgentSession {
     prompt: {
       cursorIndex: state.cursorIndex,
       draft: state.draft,
+      isResponding: isResponding,
       send,
     },
+    status: state.status,
   };
 }
 
@@ -102,6 +150,8 @@ export function agentReducer(state: AgentState, action: AgentAction): AgentState
   if (action.type === "move-cursor-next-word") {
     let cursorIndex = state.cursorIndex;
 
+    // Move past the current word first, then past any separator whitespace so
+    // Ctrl+Right lands at the start of the next word.
     while (cursorIndex < state.draft.length && /\S/.test(state.draft[cursorIndex] ?? "")) {
       cursorIndex += 1;
     }
@@ -237,22 +287,100 @@ export function agentReducer(state: AgentState, action: AgentAction): AgentState
         : [...state.promptHistory, action.prompt];
 
     return {
+      activeResponseId: action.agentMessageId,
       cursorIndex: 0,
       draft: "",
       messages: [
         ...state.messages,
-        { id: randomUUID(), role: "user", content: action.prompt },
         {
-          id: randomUUID(),
-          role: "agent",
-          content: "This is a placeholder message.",
+          id: action.userMessageId,
+          role: "user",
+          content: action.prompt,
         },
+        { id: action.agentMessageId, role: "assistant", content: "" },
       ],
       pendingDraft: null,
       promptHistory,
       promptHistoryIndex: null,
+      status: "thinking",
+    };
+  }
+
+  if (action.type === "append-response-text") {
+    if (state.activeResponseId !== action.responseId) {
+      return state;
+    }
+
+    return {
+      ...state,
+      messages: state.messages.map((message) =>
+        message.id === action.responseId
+          ? { ...message, content: message.content + action.text }
+          : message,
+      ),
+      status: "responding",
+    };
+  }
+
+  if (action.type === "finish-response") {
+    if (state.activeResponseId !== action.responseId) {
+      return state;
+    }
+
+    return {
+      ...state,
+      activeResponseId: null,
+      messages: state.messages.map((message) =>
+        message.id === action.responseId && message.content.length === 0
+          ? { ...message, transcriptStatus: "Claude finished without returning text." }
+          : message,
+      ),
+      status: "idle",
+    };
+  }
+
+  if (action.type === "fail-response") {
+    if (state.activeResponseId !== action.responseId) {
+      return state;
+    }
+
+    return {
+      ...state,
+      activeResponseId: null,
+      messages: setTranscriptStatus(state.messages, action.responseId, action.message),
+      status: "error",
+    };
+  }
+
+  if (action.type === "cancel-response") {
+    if (state.activeResponseId !== action.responseId) {
+      return state;
+    }
+
+    return {
+      ...state,
+      activeResponseId: null,
+      messages: setTranscriptStatus(state.messages, action.responseId, "Response stopped."),
+      status: "cancelled",
     };
   }
 
   return state;
+}
+
+function setTranscriptStatus(
+  messages: Message[],
+  messageId: string,
+  transcriptStatus: string,
+): Message[] {
+  return messages.map((message) => {
+    if (message.id !== messageId) {
+      return message;
+    }
+
+    return {
+      ...message,
+      transcriptStatus,
+    };
+  });
 }

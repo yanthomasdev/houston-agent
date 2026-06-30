@@ -65,7 +65,12 @@ function TranscriptMessage({ message }: TranscriptMessageProps) {
 
   return (
     <Box flexDirection="column" flexShrink={0} paddingX={2} width="100%">
-      <Text wrap="wrap">{message.content}</Text>
+      {message.content.length > 0 ? <Text wrap="wrap">{message.content}</Text> : null}
+      {message.transcriptStatus ? (
+        <Text color="gray" wrap="wrap">
+          {message.transcriptStatus}
+        </Text>
+      ) : null}
     </Box>
   );
 }
