@@ -1,6 +1,7 @@
 import { Box, Text } from "ink";
 import type { Message } from "../agent/types.ts";
 import { useTranscriptScroll } from "../input/scroll.ts";
+import { Markdown } from "./Markdown.tsx";
 
 type TranscriptProps = {
   messages: Message[];
@@ -65,7 +66,7 @@ function TranscriptMessage({ message }: TranscriptMessageProps) {
 
   return (
     <Box flexDirection="column" flexShrink={0} paddingX={2} width="100%">
-      {message.content.length > 0 ? <Text wrap="wrap">{message.content}</Text> : null}
+      {message.content.length > 0 ? <Markdown>{message.content}</Markdown> : null}
       {message.transcriptStatus ? (
         <Text color="gray" wrap="wrap">
           {message.transcriptStatus}
