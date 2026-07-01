@@ -13,7 +13,8 @@
     "start": "node dist/cli.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint .",
-    "format": "oxfmt ."
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.106.0",
